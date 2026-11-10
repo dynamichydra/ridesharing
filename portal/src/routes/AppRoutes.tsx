@@ -37,6 +37,11 @@ const AuditLogList = lazy(() => import("@/features/audit-logs/pages"));
 const OnboardingConfigList = lazy(() => import("@/features/onboarding-config/pages"));
 const NotificationTemplateList = lazy(() => import("@/features/notification-templates/pages/list"));
 const PromoList = lazy(() => import("@/features/promos/pages"));
+const PromotionsListPage = lazy(() => import("@/features/promotions/pages"));
+const PromoNavigationActionsPage = lazy(() => import("@/features/promotions/pages/navigation-actions"));
+const CountryPromotionDetailPage = lazy(() => import("@/features/promotions/pages/country-detail"));
+const BannerEditorPage = lazy(() => import("@/features/promotions/pages/banner-editor"));
+const CountryPromotionPreviewPage = lazy(() => import("@/features/promotions/pages/preview"));
 const SosAlertList = lazy(() => import("@/features/sos-alerts/pages"));
 const ModerationList = lazy(() => import("@/features/moderation/pages"));
 const DispatchOpsPage = lazy(() => import("@/features/dispatch-ops/pages"));
@@ -212,6 +217,66 @@ const router = createBrowserRouter([
       {
         path: "commission-rules",
         element: <Navigate to="/fare-rules" replace />,
+      },
+      {
+        path: "promotions",
+        element: (
+          <ProtectedRoute allowedRoles={["super_admin", "admin"]}>
+            <Suspense fallback={<Loader />}>
+              <PromotionsListPage />
+            </Suspense>
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: "promotions/config",
+        element: (
+          <ProtectedRoute allowedRoles={["super_admin", "admin"]}>
+            <Suspense fallback={<Loader />}>
+              <PromoNavigationActionsPage />
+            </Suspense>
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: "promotions/:countryId",
+        element: (
+          <ProtectedRoute allowedRoles={["super_admin", "admin"]}>
+            <Suspense fallback={<Loader />}>
+              <CountryPromotionDetailPage />
+            </Suspense>
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: "promotions/:countryId/banners/new",
+        element: (
+          <ProtectedRoute allowedRoles={["super_admin", "admin"]}>
+            <Suspense fallback={<Loader />}>
+              <BannerEditorPage />
+            </Suspense>
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: "promotions/:countryId/banners/:bannerId/edit",
+        element: (
+          <ProtectedRoute allowedRoles={["super_admin", "admin"]}>
+            <Suspense fallback={<Loader />}>
+              <BannerEditorPage />
+            </Suspense>
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: "promotions/:countryId/preview",
+        element: (
+          <ProtectedRoute allowedRoles={["super_admin", "admin"]}>
+            <Suspense fallback={<Loader />}>
+              <CountryPromotionPreviewPage />
+            </Suspense>
+          </ProtectedRoute>
+        ),
       },
       {
         path: "promos",

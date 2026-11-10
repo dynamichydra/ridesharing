@@ -21,6 +21,7 @@ import {
   ClipboardList,
   Bell,
   TicketPercent,
+  Megaphone,
   Cpu,
   Coins,
   PackageSearch,
@@ -112,6 +113,24 @@ export const navItem: NavType[] = [
     isActive: true,
     type: "regular",
     roles: ["super_admin"],
+  },
+  {
+    title: "Promotions",
+    url: "/promotions",
+    icon: Megaphone,
+    isActive: true,
+    type: "dropdown",
+    roles: ["super_admin", "admin"],
+    items: [
+      {
+        title: "Country Carousels",
+        url: "/promotions",
+      },
+      {
+        title: "Navigation & Actions",
+        url: "/promotions/config",
+      },
+    ],
   },
   {
     title: "Promos & Coupons",

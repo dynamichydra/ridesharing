@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="860" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7FEE7"/>
+      <stop offset="48%" stop-color="#DCFCE7"/>
+      <stop offset="100%" stop-color="#FDE68A"/>
+    </linearGradient>
+    <linearGradient id="leftPanel" x1="0" y1="0" x2="480" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#065F46"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <linearGradient id="road" x1="0" y1="330" x2="860" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#15803D"/>
+      <stop offset="100%" stop-color="#064E3B"/>
+    </linearGradient>
+  </defs>
+  <rect width="860" height="400" rx="28" fill="url(#bg)"/>
+  <!-- Sun glow -->
+  <circle cx="670" cy="140" r="110" fill="#FCD34D" opacity="0.45"/>
+  <!-- City + Monument Silhouette -->
+  <path d="M430 340V190h38v-25h24v25h30v150H430z" fill="#A7F3D0" opacity="0.7"/>
+  <path d="M535 340V130c0-20 18-32 45-32s45 12 45 32v210h-28V225c0-18-8-28-17-28s-17 10-17 28v115h-28z" fill="#D97706" opacity="0.28"/>
+  <rect x="650" y="150" width="54" height="190" rx="4" fill="#6EE7B7" opacity="0.5"/>
+  <rect x="720" y="110" width="70" height="230" rx="6" fill="#34D399" opacity="0.35"/>
+  <!-- Sweeping Green Wave -->
+  <path d="M0 0h420c45 95 25 265-75 400H0V0z" fill="url(#leftPanel)" opacity="0.96"/>
+  <path d="M0 325c220-28 540-35 860 12v63H0v-75z" fill="url(#road)" opacity="0.9"/>
+  <!-- Scooter illustration -->
+  <g transform="translate(520,175)">
+    <circle cx="52" cy="145" r="28" fill="#0F172A"/>
+    <circle cx="52" cy="145" r="14" fill="#94A3B8"/>
+    <circle cx="176" cy="145" r="28" fill="#0F172A"/>
+    <circle cx="176" cy="145" r="14" fill="#94A3B8"/>
+    <path d="M40 135c8-30 30-45 62-45h42l16-48h26l8 16h-22l-18 58c18 5 34 18 38 35H40z" fill="#059669"/>
+    <path d="M84 85h45c10 0 16 6 16 14H84V85z" fill="#064E3B"/>
+    <circle cx="175" cy="40" r="16" fill="#FDE68A"/>
+    <path d="M161 36c2-14 14-20 26-16 8 3 12 10 12 18h-38z" fill="#047857"/>
+    <rect x="92" y="45" width="38" height="44" rx="12" fill="#1D4ED8"/>
+  </g>
+  <!-- Typography -->
+  <text x="52" y="138" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="52" font-weight="800" letter-spacing="-1">Ride More</text>
+  <text x="52" y="202" fill="#FDE047" font-family="system-ui, -apple-system, sans-serif" font-size="52" font-weight="800" letter-spacing="-1">Save More</text>
+  <rect x="52" y="232" width="160" height="40" rx="20" fill="#FFFFFF" opacity="0.18"/>
+  <text x="74" y="259" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">with Ryva</text>
+</svg>
+

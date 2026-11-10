@@ -48,6 +48,7 @@ export interface PromoListParams {
   countryId?: string;
   cityId?: string;
   vehicleTypeId?: string;
+  appliesTo?: PromoAppliesTo;
   page?: number;
   limit?: number;
 }

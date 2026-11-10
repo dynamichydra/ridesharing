@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" fill="none">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="860" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="55%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+  <rect width="860" height="400" rx="28" fill="url(#bg2)"/>
+  <circle cx="720" cy="110" r="130" fill="#93C5FD" opacity="0.22"/>
+  <circle cx="640" cy="310" r="150" fill="#0EA5E9" opacity="0.25"/>
+  <!-- Skyline -->
+  <g opacity="0.2" fill="#FFFFFF">
+    <rect x="495" y="135" width="46" height="225" rx="6"/>
+    <rect x="552" y="95" width="54" height="265" rx="6"/>
+    <rect x="618" y="145" width="48" height="215" rx="6"/>
+    <rect x="678" y="110" width="60" height="250" rx="6"/>
+  </g>
+  <!-- White Car -->
+  <g transform="translate(500,220)">
+    <path d="M24 72c6-26 28-46 58-48h96c30 0 54 18 68 42l32 10c14 4 22 14 22 28v22H12V92c0-12 6-18 12-20z" fill="#FFFFFF"/>
+    <path d="M72 34h88c16 0 32 14 40 30H54c6-16 10-30 18-30z" fill="#BAE6FD"/>
+    <circle cx="74" cy="126" r="24" fill="#0F172A"/>
+    <circle cx="74" cy="126" r="11" fill="#CBD5E1"/>
+    <circle cx="234" cy="126" r="24" fill="#0F172A"/>
+    <circle cx="234" cy="126" r="11" fill="#CBD5E1"/>
+  </g>
+  <rect x="52" y="64" width="180" height="36" rx="18" fill="#FFFFFF" opacity="0.18"/>
+  <text x="74" y="88" fill="#E0F2FE" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="700">INVITE FRIENDS</text>
+  <text x="52" y="170" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="56" font-weight="800">Refer &amp; Earn</text>
+  <text x="52" y="250" fill="#FDE047" font-family="system-ui, -apple-system, sans-serif" font-size="72" font-weight="900">₹100</text>
+  <text x="52" y="306" fill="#DBEAFE" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="500">Wallet bonus when friends ride with Ryva</text>
+</svg>
+

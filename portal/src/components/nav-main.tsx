@@ -69,7 +69,16 @@ export function NavMain({
               {items.items?.map((subItem) => (
                 <SidebarMenuSubItem key={subItem.title}>
                   <SidebarMenuSubButton asChild>
-                    <NavLink to={subItem.url} onClick={mobCollapseSidebar}>
+                    <NavLink
+                      to={subItem.url}
+                      end={subItem.url === items.url}
+                      onClick={mobCollapseSidebar}
+                      className={({ isActive }) =>
+                        isActive
+                          ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                          : undefined
+                      }
+                    >
                       <span>{subItem.title}</span>
                     </NavLink>
                   </SidebarMenuSubButton>

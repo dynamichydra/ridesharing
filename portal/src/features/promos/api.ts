@@ -13,6 +13,9 @@ function buildQuery(params: PromoListParams) {
   query.set("page", String(params.page ?? 1));
   query.set("limit", String(params.limit ?? 10));
   if (params.countryId) query.set("countryId", params.countryId);
+  if (params.cityId) query.set("cityId", params.cityId);
+  if (params.vehicleTypeId) query.set("vehicleTypeId", params.vehicleTypeId);
+  if (params.appliesTo) query.set("appliesTo", params.appliesTo);
   if (params.isActive !== undefined && params.isActive !== "") {
     query.set("isActive", String(params.isActive));
   }

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" fill="none">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="860" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#065F46"/>
+      <stop offset="55%" stop-color="#16A34A"/>
+      <stop offset="100%" stop-color="#A3E635"/>
+    </linearGradient>
+  </defs>
+  <rect width="860" height="400" rx="28" fill="url(#bg3)"/>
+  <circle cx="710" cy="100" r="115" fill="#FEF08A" opacity="0.32"/>
+  <path d="M510 340c40-90 150-150 350-120v180H470l40-60z" fill="#064E3B" opacity="0.28"/>
+  <!-- Coupon Ticket Graphic -->
+  <g transform="translate(525,95) rotate(-6)">
+    <rect x="0" y="0" width="235" height="128" rx="20" fill="#FFFFFF"/>
+    <circle cx="0" cy="64" r="16" fill="#16A34A"/>
+    <circle cx="235" cy="64" r="16" fill="#65A30D"/>
+    <line x1="78" y1="16" x2="78" y2="112" stroke="#D1FAE5" stroke-width="4" stroke-dasharray="8 8"/>
+    <text x="98" y="54" fill="#047857" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">SAVE UP TO</text>
+    <text x="98" y="96" fill="#0F172A" font-family="system-ui, -apple-system, sans-serif" font-size="38" font-weight="900">40% OFF</text>
+  </g>
+  <rect x="52" y="64" width="195" height="36" rx="18" fill="#FFFFFF" opacity="0.18"/>
+  <text x="72" y="88" fill="#FEF08A" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="700">EXCLUSIVE DEALS</text>
+  <text x="52" y="176" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="60" font-weight="800">Special</text>
+  <text x="52" y="248" fill="#FDE047" font-family="system-ui, -apple-system, sans-serif" font-size="68" font-weight="900">Coupons</text>
+  <text x="52" y="306" fill="#ECFDF5" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="500">Unlock promo savings on daily commutes</text>
+</svg>
+

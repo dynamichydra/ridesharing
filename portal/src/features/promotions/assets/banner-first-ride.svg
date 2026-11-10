@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" fill="none">
+  <defs>
+    <linearGradient id="bg1" x1="0" y1="0" x2="860" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#047857"/>
+      <stop offset="55%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#FACC15"/>
+    </linearGradient>
+    <linearGradient id="wave1" x1="0" y1="0" x2="0" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#065F46" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#047857" stop-opacity="0.7"/>
+    </linearGradient>
+  </defs>
+  <rect width="860" height="400" rx="28" fill="url(#bg1)"/>
+  <!-- Skyline shapes -->
+  <g opacity="0.22" fill="#FFFFFF">
+    <rect x="520" y="95" width="44" height="260" rx="6"/>
+    <rect x="576" y="60" width="52" height="295" rx="6"/>
+    <rect x="640" y="120" width="48" height="235" rx="6"/>
+    <rect x="700" y="80" width="56" height="275" rx="6"/>
+    <rect x="768" y="135" width="46" height="220" rx="6"/>
+  </g>
+  <path d="M0 0h470c70 110 50 280-60 400H0V0z" fill="url(#wave1)"/>
+  <circle cx="720" cy="95" r="78" fill="#FEF08A" opacity="0.35"/>
+  <!-- Scooter illustration -->
+  <g transform="translate(530,175)">
+    <circle cx="52" cy="145" r="28" fill="#0F172A"/>
+    <circle cx="52" cy="145" r="14" fill="#CBD5E1"/>
+    <circle cx="176" cy="145" r="28" fill="#0F172A"/>
+    <circle cx="176" cy="145" r="14" fill="#CBD5E1"/>
+    <path d="M40 135c8-30 30-45 62-45h42l16-48h26l8 16h-22l-18 58c18 5 34 18 38 35H40z" fill="#059669"/>
+    <path d="M84 85h45c10 0 16 6 16 14H84V85z" fill="#064E3B"/>
+    <circle cx="175" cy="40" r="16" fill="#FDE68A"/>
+    <path d="M161 36c2-14 14-20 26-16 8 3 12 10 12 18h-38z" fill="#047857"/>
+    <rect x="92" y="45" width="38" height="44" rx="12" fill="#0EA5E9"/>
+  </g>
+  <rect x="52" y="56" width="175" height="36" rx="18" fill="#FFFFFF" opacity="0.18"/>
+  <text x="72" y="81" fill="#FEF08A" font-family="system-ui, -apple-system, sans-serif" font-size="19" font-weight="700" letter-spacing="0.5">WELCOME OFFER</text>
+  <text x="52" y="168" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="60" font-weight="800">First Ride</text>
+  <text x="52" y="246" fill="#FDE047" font-family="system-ui, -apple-system, sans-serif" font-size="72" font-weight="900">50% OFF</text>
+  <text x="52" y="302" fill="#ECFDF5" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="500">Tap to book your first Ryva bike ride</text>
+</svg>
+
