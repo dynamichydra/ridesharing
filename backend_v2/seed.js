@@ -27,6 +27,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { eq, and } from 'drizzle-orm';
 import pg from 'pg';
 import bcrypt from 'bcryptjs';
+import { ensureStarterPromoConfig, ensureStarterPromoBanners } from './src/modules/promo/promo-banner.seed.js';
 
 
 // ── schema imports ────────────────────────────────────────────────────────────
@@ -1226,6 +1227,11 @@ async function seed() {
   ]).onConflictDoNothing();
 
   log.ok('14 notification templates seeded (PAYMENT_SUCCESS, SUBSCRIPTION_ACTIVATED, DOCUMENT_REJECTED, WALLET_TOPUP, REFUND_REQUEST_APPROVED/REJECTED, WALLET_WITHDRAWAL_APPROVED/REJECTED, RIDE_DISPUTE_RAISED/RESPONDED/RESOLVED)');
+
+  // ── 12. Promotional Carousel Banners ───────────────────────────────────────
+  log.section('12. Promotional Carousel Banners');
+  await ensureStarterPromoConfig(db, log);
+  await ensureStarterPromoBanners(db, log);
 
   // ── Summary ─────────────────────────────────────────────────────────────────
   console.log(`

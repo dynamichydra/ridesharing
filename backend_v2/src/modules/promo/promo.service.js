@@ -7,6 +7,7 @@ import { publishNotification } from '../notification/notification-events.js';
 import { formatMoney } from '../../utils/money.js';
 import { getOrCreateWallet } from '../wallet/wallet.service.js';
 import { getOrCreateWalletAccount, getOrCreateSystemAccount, postTransaction } from '../ledger/ledger.service.js';
+import { invalidateAllActiveBannersCache } from './promo-banner.service.js';
 
 // ── Rider — Validate Promo Code ───────────────────────────────────────────────
 
@@ -416,6 +417,8 @@ export async function createPromo(data) {
     isActive: data.isActive !== undefined ? Boolean(data.isActive) : true,
   }).returning();
 
+  await invalidateAllActiveBannersCache();
+
   return {
     ...promo,
     discountValueMinor: promo.discountValue,
@@ -505,6 +508,7 @@ export async function updatePromo(id, updates) {
   if (validFrom !== undefined) patch.validFrom = validFrom ? new Date(validFrom) : null;
 
   const [updated] = await db.update(promos).set(patch).where(eq(promos.id, id)).returning();
+  await invalidateAllActiveBannersCache();
   return {
     ...updated,
     discountValueMinor: updated.discountValue,
@@ -517,5 +521,6 @@ export async function updatePromo(id, updates) {
 export async function deletePromo(id) {
   const [deleted] = await db.delete(promos).where(eq(promos.id, id)).returning();
   if (!deleted) throw { statusCode: 404, message: 'Promo not found' };
+  await invalidateAllActiveBannersCache();
   return deleted;
 }

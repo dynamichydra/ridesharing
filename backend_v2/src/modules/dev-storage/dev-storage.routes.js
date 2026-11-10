@@ -35,6 +35,7 @@ export async function devStorageRoutes(fastify) {
     const { buffer, contentType } = await readLocalObject(key);
     reply.header('Content-Type', contentType);
     reply.header('X-Content-Type-Options', 'nosniff');
+    reply.header('Cross-Origin-Resource-Policy', 'cross-origin');
     return reply.send(buffer);
   });
 }

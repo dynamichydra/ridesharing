@@ -7,8 +7,9 @@ import {
   redis, redisPub,
   redisSub
 } from './config/redis.js';
-import { pool } from './config/db.js';
+import { pool, db } from './config/db.js';
 import { registerPlugins } from './plugins/index.js';
+import { syncAppBannerActions } from './modules/promo/promo-banner.seed.js';
 import { initSocketIO, attachRedisAdapter } from './sockets/index.js';
 import { startAllConsumers, stopAllConsumers } from './kafka/consumers/index.js';
 import { startJobs } from './jobs/index.js';
@@ -198,6 +199,10 @@ async function start() {
 
   const app = await build();
   await app.ready();
+
+  // Keep read-only customer-app banner action catalog synchronized in Postgres
+  try { await syncAppBannerActions(db); }
+  catch (err) { app.log.warn(`App banner actions sync skipped: ${err.message}`); }
 
   try { await attachRedisAdapter(); }
   catch (err) { app.log.warn(`Socket.IO Redis adapter not attached (single-instance only): ${err.message}`); }

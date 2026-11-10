@@ -28,13 +28,23 @@ function s3() {
 
 const ALLOWED_CONTENT_TYPES = {
   'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
   'image/png': 'png',
   'image/heic': 'heic',
   'image/webp': 'webp',
+  'image/svg+xml': 'svg',
   'application/pdf': 'pdf',
 };
 
-const EXT_TO_MIME = Object.fromEntries(Object.entries(ALLOWED_CONTENT_TYPES).map(([mime, ext]) => [ext, mime]));
+const EXT_TO_MIME = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  heic: 'image/heic',
+  webp: 'image/webp',
+  svg: 'image/svg+xml',
+  pdf: 'application/pdf',
+};
 
 // Production without S3 must fail loudly instead of handing out URLs to a route that
 // isn't registered (see localStorageEnabled in config/env.js).
@@ -169,8 +179,19 @@ export function keyToPublicUrl(key) {
   return key;
 }
 
+/**
+ * Relative HTTP path for locally stored objects so mobile clients can prepend
+ * their active API origin (e.g. LAN IP on Android) instead of using localhost.
+ * Returns null when S3/CDN is active.
+ */
+export function keyToPublicPath(key) {
+  if (!key || isS3Configured) return null;
+  return `/api/${env.API_VERSION}/dev-storage/${key}`;
+}
+
 export async function uploadBuffer(folder, contentType, buffer) {
-  const ext = ALLOWED_CONTENT_TYPES[contentType] || 'jpg';
+  const normalizedMime = String(contentType || '').split(';')[0].trim().toLowerCase();
+  const ext = ALLOWED_CONTENT_TYPES[normalizedMime] || 'jpg';
   const key = `${folder}/${randomUUID()}.${ext}`;
 
   if (!isS3Configured) {
@@ -178,6 +199,7 @@ export async function uploadBuffer(folder, contentType, buffer) {
     await saveLocalObject(key, buffer);
     return {
       key,
+      path: keyToPublicPath(key),
       url: localDevStorageUrl(key),
     };
   }
@@ -186,12 +208,13 @@ export async function uploadBuffer(folder, contentType, buffer) {
     Bucket: env.S3_BUCKET,
     Key: key,
     Body: buffer,
-    ContentType: contentType,
+    ContentType: normalizedMime === 'image/jpg' ? 'image/jpeg' : normalizedMime,
   });
   await s3().send(command);
 
   return {
     key,
+    path: null,
     url: keyToPublicUrl(key),
   };
 }

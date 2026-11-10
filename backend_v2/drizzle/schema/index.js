@@ -79,6 +79,8 @@ export * from './notification-templates.js';
 export * from './notifications.js';
 export * from './outbox-events.js';
 export * from './promos.js';
+export * from './promo-banner-config.js';
+export * from './promo-banners.js';
 export * from './promo-usages.js';
 export * from './cash-collections.js';
 export * from './cash-disputes.js';

@@ -135,6 +135,7 @@ export async function getRiderSession(riderId, regionCountry = null) {
     name: user.name || '',
     email: user.email || '',
     phone: user.phone,
+    countryId: country?.id ?? null,
     countryCode: country?.isoCode?.toUpperCase() ?? null,
     countryName: country?.name ?? null,
     dialCode: country?.dialCode ?? null,
