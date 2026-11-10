@@ -30,7 +30,12 @@ enum SelectionStep {
 
 class SelectLocationPage extends StatefulWidget {
   final Map<String, dynamic>? initialLocation;
-  const SelectLocationPage({super.key, this.initialLocation});
+  final String? preferredVehicleType;
+  const SelectLocationPage({
+    super.key,
+    this.initialLocation,
+    this.preferredVehicleType,
+  });
 
   @override
   State<SelectLocationPage> createState() => _SelectLocationPageState();
@@ -78,6 +83,7 @@ class _SelectLocationPageState extends State<SelectLocationPage> with SingleTick
   // ---- Route state ----
   RouteModel? _currentRoute;
   bool _isLoadingRoute = false;
+  String? _dismissedPendingPromoCode;
 
   // ---------------------------------------------------------------------------
   // Lifecycle
@@ -609,6 +615,7 @@ class _SelectLocationPageState extends State<SelectLocationPage> with SingleTick
             destination: _destLatLng!,
             destinationName: _destName,
             destinationAddress: _destAddress,
+            preferredVehicleType: widget.preferredVehicleType,
           ),
         );
     context.push('/ride-options');
@@ -644,12 +651,15 @@ class _SelectLocationPageState extends State<SelectLocationPage> with SingleTick
   // Bottom sheets
   // ---------------------------------------------------------------------------
 
-  Widget _buildDynamicBottomSheet(BuildContext context) {
+  Widget _buildDynamicBottomSheet(
+    BuildContext context,
+    String? pendingPromoCode,
+  ) {
     if (_currentStep == SelectionStep.pickupSelected) {
       return _buildPickupSheet();
     }
     if (_currentStep == SelectionStep.destSelected) {
-      return _buildDestinationSheet();
+      return _buildDestinationSheet(pendingPromoCode);
     }
     return _buildInitialSheet();
   }
@@ -752,7 +762,7 @@ class _SelectLocationPageState extends State<SelectLocationPage> with SingleTick
     );
   }
 
-  Widget _buildDestinationSheet() {
+  Widget _buildDestinationSheet(String? pendingPromoCode) {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
       decoration: BoxDecoration(
@@ -815,6 +825,38 @@ class _SelectLocationPageState extends State<SelectLocationPage> with SingleTick
             ],
           ),
           const SizedBox(height: 16),
+
+          if (pendingPromoCode != null) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF0FDF4),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFBBF7D0)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.local_offer_rounded,
+                    size: 16,
+                    color: Color(0xFF009048),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Coupon $pendingPromoCode will auto-apply to your fare',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF166534),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
 
           SizedBox(
 
@@ -893,6 +935,96 @@ class _SelectLocationPageState extends State<SelectLocationPage> with SingleTick
   }
 
 
+  Widget _buildPendingPromoBannerChip(String code) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 44),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF0FDF4),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFF86EFAC)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withValues(alpha: 0.1),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 26,
+            height: 26,
+            decoration: const BoxDecoration(
+              color: Color(0xFFDCFCE7),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.local_offer_rounded,
+              color: Color(0xFF009048),
+              size: 14,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Coupon $code applied',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF14532D),
+                    height: 1.2,
+                  ),
+                ),
+                const Text(
+                  'Auto-applied when viewing rides',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF15803D),
+                    height: 1.2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 4),
+          GestureDetector(
+            key: const Key('clear_pending_promo_button'),
+            onTap: () {
+              context.read<BookingBloc>().add(ClearPendingPromoCode());
+              setState(() {
+                _dismissedPendingPromoCode = code;
+              });
+            },
+            child: Container(
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(
+                color: const Color(0xFFDCFCE7).withValues(alpha: 0.7),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.close_rounded,
+                size: 15,
+                color: Color(0xFF166534),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   // ---------------------------------------------------------------------------
   // Build
   // ---------------------------------------------------------------------------
@@ -900,6 +1032,13 @@ class _SelectLocationPageState extends State<SelectLocationPage> with SingleTick
   @override
   Widget build(BuildContext context) {
     final routePoints = _currentRoute?.decodedPoints ?? const <LatLng>[];
+    final activePendingPromo = context.select<BookingBloc, String?>(
+      (bloc) => bloc.pendingPromoCode,
+    );
+    final visiblePendingPromo = (activePendingPromo != null &&
+            activePendingPromo != _dismissedPendingPromoCode)
+        ? activePendingPromo
+        : null;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -935,34 +1074,44 @@ class _SelectLocationPageState extends State<SelectLocationPage> with SingleTick
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Back button
-                GestureDetector(
-                  onTap: () {
-                    _pickupFocusNode.unfocus();
-                    _destinationFocusNode.unfocus();
-                    if (Navigator.of(context).canPop()) {
-                      context.pop();
-                    } else {
-                      context.go('/home');
-                    }
-                  },
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF0F172A).withValues(alpha: 0.12),
-                          blurRadius: 16,
-                          offset: const Offset(0, 4),
+                // Back button + active banner coupon badge
+                Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () {
+                        _pickupFocusNode.unfocus();
+                        _destinationFocusNode.unfocus();
+                        if (Navigator.of(context).canPop()) {
+                          context.pop();
+                        } else {
+                          context.go('/home');
+                        }
+                      },
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF0F172A).withValues(alpha: 0.12),
+                              blurRadius: 16,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
-                      ],
+                        child: const Icon(Icons.arrow_back,
+                            color: Color(0xFF0F172A), size: 20),
+                      ),
                     ),
-                    child: const Icon(Icons.arrow_back,
-                        color: Color(0xFF0F172A), size: 20),
-                  ),
+                    if (visiblePendingPromo != null) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _buildPendingPromoBannerChip(visiblePendingPromo),
+                      ),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 12),
 
@@ -1173,7 +1322,7 @@ class _SelectLocationPageState extends State<SelectLocationPage> with SingleTick
               left: 0,
               right: 0,
               bottom: 0,
-              child: _buildDynamicBottomSheet(context),
+              child: _buildDynamicBottomSheet(context, visiblePendingPromo),
             ),
 
           // ── 5. Recenter / My Location Button ───────────────────────────────

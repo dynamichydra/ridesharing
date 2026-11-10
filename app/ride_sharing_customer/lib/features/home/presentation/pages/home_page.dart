@@ -1,11 +1,14 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/widgets/loading_view.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../../../../core/widgets/custom_toast.dart';
+import '../../domain/entities/promo_banner_entity.dart';
 import '../bloc/home_bloc.dart';
+import '../widgets/promo_banner_carousel.dart';
+import '../../../booking/presentation/bloc/booking_bloc.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../ride_tracking/presentation/bloc/ride_tracking_bloc.dart';
 
@@ -16,51 +19,147 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
-  late final PageController _pageController;
-  int _activePromoPage = 0;
-  Timer? _promoTimer;
-  static const int _realPromoCount = 3;
-  static const int _infiniteMultiplier = 1000;
-  late int _currentPageIndex;
-
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    // Start at the middle multiple so user can scroll left or right infinitely
-    _currentPageIndex = (_infiniteMultiplier ~/ 2) * _realPromoCount;
-    _pageController = PageController(initialPage: _currentPageIndex);
-    _activePromoPage = _currentPageIndex % _realPromoCount;
+    WidgetsBinding.instance.addObserver(this);
     context.read<HomeBloc>().add(LoadHomeData());
-    _startPromoAutoSlide();
-  }
-
-  void _startPromoAutoSlide() {
-    _promoTimer?.cancel();
-    _promoTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
-      if (!_pageController.hasClients) return;
-      _currentPageIndex++;
-      _pageController.animateToPage(
-        _currentPageIndex,
-        duration: const Duration(milliseconds: 650),
-        curve: Curves.easeInOutCubic,
-      );
-    });
   }
 
   @override
   void dispose() {
-    _promoTimer?.cancel();
-    _pageController.dispose();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
-  void _handleBookingTap({Map<String, dynamic>? destinationPlace}) {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      context.read<HomeBloc>().add(const RefreshHomeBanners());
+    }
+  }
+
+  bool _hasActiveRide() {
     final trackingState = context.read<RideTrackingBloc>().state;
-    final bool hasActiveRide = (trackingState is RideTrackingActive &&
+    return (trackingState is RideTrackingActive &&
             trackingState.trackingState != 'rideCompleted') ||
         trackingState is RideTrackingSearching;
-    if (hasActiveRide) {
+  }
+
+  Future<void> _refreshHomeData() async {
+    final homeBloc = context.read<HomeBloc>();
+    final nextState = homeBloc.stream
+        .firstWhere((s) => s is HomeLoaded || s is HomeError)
+        .timeout(
+          const Duration(seconds: 6),
+          onTimeout: () => homeBloc.state,
+        );
+    homeBloc.add(LoadHomeData());
+    await nextState;
+  }
+
+  void _navigateToRoute(String route, {required String mode, Object? extra}) {
+    final normalizedMode = mode.trim().toLowerCase();
+    if (normalizedMode == 'go') {
+      context.go(route, extra: extra);
+    } else {
+      context.push(route, extra: extra);
+    }
+  }
+
+  Future<void> _handlePromoBannerTap(PromoBannerEntity banner) async {
+    switch (banner.effectiveTargetMode) {
+      case 'none':
+        return;
+
+      case 'external_url':
+        final rawUrl = banner.externalUrl?.trim() ?? '';
+        final uri = Uri.tryParse(rawUrl);
+        if (uri == null ||
+            (uri.scheme.toLowerCase() != 'http' &&
+                uri.scheme.toLowerCase() != 'https')) {
+          CustomToast.show(context, 'Unable to open promotion link.');
+          return;
+        }
+        try {
+          var launched = await launchUrl(
+            uri,
+            mode: LaunchMode.externalApplication,
+          );
+          if (!launched) {
+            launched = await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+          }
+          if (!launched && mounted) {
+            CustomToast.show(context, 'Could not open link.');
+          }
+        } catch (_) {
+          if (mounted) {
+            CustomToast.show(context, 'Could not open link.');
+          }
+        }
+        return;
+
+      case 'navigation':
+        final rawRoute = banner.effectiveRoute;
+        if (rawRoute == null || !rawRoute.startsWith('/')) return;
+        final parsedRoute = Uri.tryParse(rawRoute);
+        final routePath = parsedRoute?.path ?? rawRoute;
+        if (routePath == '/select-location' && _hasActiveRide()) {
+          CustomToast.show(
+            context,
+            'You already have an active ride in progress.',
+          );
+          return;
+        }
+        _navigateToRoute(
+          rawRoute,
+          mode: banner.effectiveNavigationMode,
+        );
+        return;
+
+      case 'ride_coupon':
+        final code = banner.promoCode?.trim().toUpperCase() ?? '';
+        if (code.isEmpty) return;
+
+        context.read<BookingBloc>().add(SetPendingPromoCode(code));
+        if (_hasActiveRide()) {
+          CustomToast.show(
+            context,
+            'Finish your active ride first, then apply code $code.',
+          );
+          return;
+        }
+        final rideRoute = banner.effectiveRoute ?? '/select-location';
+        CustomToast.show(
+          context,
+          'Coupon $code applied — search your ride',
+        );
+        _navigateToRoute(
+          rideRoute,
+          mode: banner.effectiveNavigationMode,
+        );
+        return;
+
+      case 'wallet_coupon':
+        final code = banner.promoCode?.trim().toUpperCase() ?? '';
+        if (code.isEmpty) return;
+
+        final walletRoute = banner.effectiveRoute ?? '/add-funds';
+        _navigateToRoute(
+          walletRoute,
+          mode: banner.effectiveNavigationMode,
+          extra: {'promoCode': code},
+        );
+        return;
+
+      default:
+        return;
+    }
+  }
+
+  void _handleBookingTap({Map<String, dynamic>? destinationPlace}) {
+    if (_hasActiveRide()) {
       CustomToast.show(
         context,
         'You already have an active ride in progress.',
@@ -194,9 +293,14 @@ class _HomePageState extends State<HomePage> {
               final savedPlaces = allSavedPlaces;
 
             return SafeArea(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: Padding(
+              child: RefreshIndicator(
+                color: const Color(0xFF009048),
+                onRefresh: _refreshHomeData,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -432,8 +536,11 @@ class _HomePageState extends State<HomePage> {
                       const SizedBox(height: 20),
 
                       // Promotional Banner
-                      _buildPromoBanner(),
-                      const SizedBox(height: 28),
+                      PromoBannerCarousel(
+                        banners: state.promoBanners,
+                        onBannerTap: _handlePromoBannerTap,
+                      ),
+                      if (state.promoBanners.isNotEmpty) const SizedBox(height: 28),
 
                       // Recent Destinations Section
                       _buildRecentDestinationsSection(state.recentRides),
@@ -441,6 +548,7 @@ class _HomePageState extends State<HomePage> {
                     ],
                   ),
                 ),
+              ),
               ),
             );
           }
@@ -542,115 +650,6 @@ class _HomePageState extends State<HomePage> {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildPromoBanner() {
-    final promoItems = [
-      {
-        'image': 'assets/promo-banners/promo-1.png',
-        'route': '/promo-codes',
-      },
-      {
-        'image': 'assets/promo-banners/promo-2.png',
-        'route': '/select-location',
-      },
-      {
-        'image': 'assets/promo-banners/promo-3.png',
-        'route': '/profile',
-      },
-    ];
-
-    return AspectRatio(
-      aspectRatio: 2.15,
-      child: Stack(
-        alignment: Alignment.bottomCenter,
-        children: [
-          // Banner Image Slider
-          PageView.builder(
-            controller: _pageController,
-            onPageChanged: (index) {
-              _currentPageIndex = index;
-              setState(() {
-                _activePromoPage = index % promoItems.length;
-              });
-            },
-            itemBuilder: (context, index) {
-              final item = promoItems[index % promoItems.length];
-              return InkWell(
-                onTap: () => context.push(item['route']!),
-                borderRadius: BorderRadius.circular(20),
-                child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 2),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.06),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
-                    child: Image.asset(
-                      item['image']!,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-
-          // Slider Indicator Dots inside the image bottom center
-          Positioned(
-            bottom: 12,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: List.generate(
-                promoItems.length,
-                (index) => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: GestureDetector(
-                    onTap: () {
-                      final currentGroup = _currentPageIndex - (_currentPageIndex % promoItems.length);
-                      final targetIndex = currentGroup + index;
-                      _pageController.animateToPage(
-                        targetIndex,
-                        duration: const Duration(milliseconds: 350),
-                        curve: Curves.easeInOut,
-                      );
-                    },
-                    child: _buildDot(isActive: _activePromoPage == index),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDot({required bool isActive}) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
-      width: isActive ? 18 : 6,
-      height: 6,
-      decoration: BoxDecoration(
-        color: isActive ? const Color(0xFF009048) : Colors.white.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(3),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.15),
-            blurRadius: 2,
-            offset: const Offset(0, 1),
-          ),
-        ],
       ),
     );
   }

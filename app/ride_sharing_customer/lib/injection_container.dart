@@ -118,7 +118,13 @@ Future<void> init() async {
   // ==========================================
   // Home Feature
   // ==========================================
-  sl.registerLazySingleton<HomeDataSource>(() => HomeDataSourceImpl(sl<DioClient>()));
+  sl.registerLazySingleton<HomeDataSource>(
+    () => HomeDataSourceImpl(
+      sl<DioClient>(),
+      sl<StorageService>(),
+      sl<RiderSessionService>(),
+    ),
+  );
   sl.registerLazySingleton<HomeRepository>(() => HomeRepositoryImpl(sl<HomeDataSource>()));
   sl.registerFactory(() => HomeBloc(sl<HomeRepository>()));
 

@@ -1,4 +1,5 @@
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import '../../domain/entities/promo_banner_entity.dart';
 import '../../domain/repositories/home_repository.dart';
 import '../datasources/home_datasource.dart';
 import '../../../../core/errors/failures.dart';
@@ -41,6 +42,15 @@ class HomeRepositoryImpl implements HomeRepository {
       return await _homeDataSource.getRecentRides();
     } catch (e) {
       throw ServerFailure(e.toString());
+    }
+  }
+
+  @override
+  Future<List<PromoBannerEntity>> getHomeBanners({String? countryCode}) async {
+    try {
+      return await _homeDataSource.getHomeBanners(countryCode: countryCode);
+    } catch (_) {
+      return const [];
     }
   }
 }

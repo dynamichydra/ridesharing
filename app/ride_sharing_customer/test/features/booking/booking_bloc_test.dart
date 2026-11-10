@@ -7,6 +7,10 @@ import 'package:ride_sharing_customer/features/booking/domain/repositories/booki
 import 'package:ride_sharing_customer/features/booking/presentation/bloc/booking_bloc.dart';
 
 class MockBookingRepository implements BookingRepository {
+  bool failPromoValidation = false;
+  bool returnBikeInEstimates = false;
+  int validatePromoCalls = 0;
+
   @override
   Future<Map<String, dynamic>> validatePromo(
     String promoCode,
@@ -15,6 +19,10 @@ class MockBookingRepository implements BookingRepository {
     String? cityId,
     String? countryId,
   }) async {
+    validatePromoCalls++;
+    if (failPromoValidation) {
+      throw Exception('Minimum ride fare not met');
+    }
     return <String, dynamic>{
       'code': promoCode,
       'finalFareMinor': 500, // ₹5.00
@@ -89,7 +97,15 @@ class MockBookingRepository implements BookingRepository {
         'estimatedFareMinor': 1000,
         'distanceKm': 5.0,
         'durationMin': 15,
-      }
+      },
+      if (returnBikeInEstimates)
+        {
+          'vehicleTypeId': 'veh_bike',
+          'vehicleTypeName': 'Bike',
+          'estimatedFareMinor': 700,
+          'distanceKm': 5.0,
+          'durationMin': 12,
+        },
     ];
   }
 
@@ -313,6 +329,103 @@ void main() {
             .having((s) => s.passenger?.passengerType, 'passenger.passengerType', 'family')
             .having((s) => s.trackingUrl, 'trackingUrl', '/api/v1/public/trips/mock_token_123')
             .having((s) => s.notes, 'notes', 'Please help with luggage'),
+      ],
+    );
+
+    blocTest<BookingBloc, BookingState>(
+      'pre-selects matching bike vehicle when preferredVehicleType is bike',
+      build: () {
+        repository.returnBikeInEstimates = true;
+        return BookingBloc(repository);
+      },
+      act: (bloc) => bloc.add(const SetRideLocations(
+        pickup: LatLng(22.57, 88.36),
+        pickupName: 'Pickup Point',
+        pickupAddress: '123 St',
+        destination: LatLng(22.58, 88.37),
+        destinationName: 'Destination Point',
+        destinationAddress: '456 St',
+        preferredVehicleType: 'bike',
+      )),
+      expect: () => [
+        BookingLoading(),
+        isA<BookingVehicleOptionsLoaded>()
+            .having((s) => s.selectedVehicle.id, 'selectedVehicle.id', 'veh_bike')
+            .having((s) => s.selectedVehicle.type, 'selectedVehicle.type', 'bike'),
+      ],
+    );
+
+    blocTest<BookingBloc, BookingState>(
+      'falls back to first vehicle safely when preferredVehicleType is unavailable',
+      build: () => BookingBloc(repository),
+      act: (bloc) => bloc.add(const SetRideLocations(
+        pickup: LatLng(43.65, -79.38),
+        pickupName: 'Toronto',
+        pickupAddress: 'King St',
+        destination: LatLng(43.66, -79.39),
+        destinationName: 'Destination',
+        destinationAddress: 'Queen St',
+        preferredVehicleType: 'bike',
+      )),
+      expect: () => [
+        BookingLoading(),
+        isA<BookingVehicleOptionsLoaded>()
+            .having((s) => s.selectedVehicle.id, 'selectedVehicle.id', 'veh_economy'),
+      ],
+    );
+
+    blocTest<BookingBloc, BookingState>(
+      'auto-applies SetPendingPromoCode when ride options load and clears it afterward',
+      build: () => BookingBloc(repository),
+      act: (bloc) async {
+        bloc.add(const SetPendingPromoCode('first50'));
+        bloc.add(const SetRideLocations(
+          pickup: LatLng(22.57, 88.36),
+          pickupName: 'Pickup Point',
+          pickupAddress: '123 St',
+          destination: LatLng(22.58, 88.37),
+          destinationName: 'Destination Point',
+          destinationAddress: '456 St',
+        ));
+      },
+      expect: () => [
+        BookingLoading(),
+        isA<BookingVehicleOptionsLoaded>()
+            .having((s) => s.appliedPromoCode, 'appliedPromoCode', 'FIRST50')
+            .having((s) => s.discountAmount, 'discountAmount', 5.0)
+            .having((s) => s.calculatedFares['veh_economy'], 'discountedFare', 5.0),
+      ],
+      verify: (bloc) {
+        expect(bloc.pendingPromoCode, isNull);
+        expect(repository.validatePromoCalls, 1);
+      },
+    );
+
+    blocTest<BookingBloc, BookingState>(
+      'keeps loaded vehicle options and emits BookingError when pending promo validation fails',
+      build: () {
+        repository.failPromoValidation = true;
+        return BookingBloc(repository);
+      },
+      act: (bloc) async {
+        bloc.add(const SetPendingPromoCode('MINFAIL'));
+        bloc.add(const SetRideLocations(
+          pickup: LatLng(22.57, 88.36),
+          pickupName: 'Pickup Point',
+          pickupAddress: '123 St',
+          destination: LatLng(22.58, 88.37),
+          destinationName: 'Destination Point',
+          destinationAddress: '456 St',
+        ));
+      },
+      expect: () => [
+        BookingLoading(),
+        isA<BookingVehicleOptionsLoaded>()
+            .having((s) => s.appliedPromoCode, 'appliedPromoCode', isNull),
+        isA<BookingError>()
+            .having((e) => e.message, 'message', 'Minimum ride fare not met'),
+        isA<BookingVehicleOptionsLoaded>()
+            .having((s) => s.appliedPromoCode, 'appliedPromoCode', isNull),
       ],
     );
   });

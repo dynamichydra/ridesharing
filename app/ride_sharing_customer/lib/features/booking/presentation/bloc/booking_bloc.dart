@@ -2,6 +2,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../../../../injection_container.dart';
+import '../../../../core/services/storage_service.dart';
 import '../../../../core/session/rider_session_service.dart';
 import '../../../../core/utils/location_helper.dart';
 import '../../../../core/constants/constants.dart';
@@ -27,6 +28,7 @@ class SetRideLocations extends BookingEvent {
   final LatLng destination;
   final String destinationName;
   final String destinationAddress;
+  final String? preferredVehicleType;
 
   const SetRideLocations({
     required this.pickup,
@@ -35,6 +37,7 @@ class SetRideLocations extends BookingEvent {
     required this.destination,
     required this.destinationName,
     required this.destinationAddress,
+    this.preferredVehicleType,
   });
 
   @override
@@ -45,6 +48,7 @@ class SetRideLocations extends BookingEvent {
         destination,
         destinationName,
         destinationAddress,
+        preferredVehicleType,
       ];
 }
 
@@ -81,6 +85,16 @@ class ApplyPromoCode extends BookingEvent {
 }
 
 class RemovePromoCode extends BookingEvent {}
+
+class SetPendingPromoCode extends BookingEvent {
+  final String promoCode;
+  const SetPendingPromoCode(this.promoCode);
+
+  @override
+  List<Object?> get props => [promoCode];
+}
+
+class ClearPendingPromoCode extends BookingEvent {}
 
 class ClearBooking extends BookingEvent {}
 
@@ -269,7 +283,10 @@ class BookingError extends BookingState {
 // Booking BLoC
 // ==========================================
 class BookingBloc extends Bloc<BookingEvent, BookingState> {
+  static const String _pendingPromoCacheKey = 'pending_promo_code';
+
   final BookingRepository _bookingRepository;
+  String? _pendingPromoCode;
 
   BookingBloc(this._bookingRepository) : super(BookingInitial()) {
     on<SetRideLocations>(_onSetRideLocations);
@@ -277,7 +294,46 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
     on<ConfirmRideBooking>(_onConfirmRideBooking);
     on<ApplyPromoCode>(_onApplyPromoCode);
     on<RemovePromoCode>(_onRemovePromoCode);
+    on<SetPendingPromoCode>(_onSetPendingPromoCode);
+    on<ClearPendingPromoCode>(_onClearPendingPromoCode);
     on<ClearBooking>(_onClearBooking);
+  }
+
+  StorageService? get _storage =>
+      sl.isRegistered<StorageService>() ? sl<StorageService>() : null;
+
+  String? get pendingPromoCode {
+    if (_pendingPromoCode != null && _pendingPromoCode!.isNotEmpty) {
+      return _pendingPromoCode;
+    }
+    try {
+      final cached = _storage?.getCachedData(_pendingPromoCacheKey)?.toString();
+      if (cached != null && cached.trim().isNotEmpty) {
+        return cached.trim().toUpperCase();
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<void> _onSetPendingPromoCode(
+    SetPendingPromoCode event,
+    Emitter<BookingState> emit,
+  ) async {
+    final normalized = event.promoCode.trim().toUpperCase();
+    _pendingPromoCode = normalized.isNotEmpty ? normalized : null;
+    try {
+      await _storage?.cacheData(_pendingPromoCacheKey, _pendingPromoCode);
+    } catch (_) {}
+  }
+
+  Future<void> _onClearPendingPromoCode(
+    ClearPendingPromoCode event,
+    Emitter<BookingState> emit,
+  ) async {
+    _pendingPromoCode = null;
+    try {
+      await _storage?.cacheData(_pendingPromoCacheKey, null);
+    } catch (_) {}
   }
 
   Future<void> _onApplyPromoCode(ApplyPromoCode event, Emitter<BookingState> emit) async {
@@ -405,14 +461,33 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
 
       // Fares come in the ride's currency, which the server only allows to be the account's own
       // (INR for India, CAD for Canada). The app-wide symbol stays the account's — not reset here.
-      final account = sl<RiderSessionService>().paymentProfile;
+      final account = sl.isRegistered<RiderSessionService>()
+          ? sl<RiderSessionService>().paymentProfile
+          : RiderPaymentProfile.india;
       final String currencyCode = estimates.first['currencyCode']?.toString() ??
           estimates.first['currency']?.toString() ??
           account.currencyCode;
       final String currencySymbol = AppConstants.getCurrencySymbol(currencyCode);
       final String firstCountryId = estimates.first['countryId']?.toString() ?? '';
 
-      emit(BookingVehicleOptionsLoaded(
+      Vehicle initialVehicle = vehiclesList.first;
+      final pref = event.preferredVehicleType?.trim().toLowerCase();
+      if (pref != null && pref.isNotEmpty) {
+        initialVehicle = vehiclesList.where((v) {
+          final vType = v.type.toLowerCase();
+          final vName = v.name.toLowerCase();
+          if (pref == 'bike') {
+            return vType == 'bike' ||
+                vName.contains('bike') ||
+                vName.contains('moto') ||
+                vName.contains('two');
+          }
+          return vType == pref || vName.contains(pref);
+        }).firstOrNull ??
+            vehiclesList.first;
+      }
+
+      final loadedState = BookingVehicleOptionsLoaded(
         pickup: event.pickup,
         pickupName: event.pickupName,
         pickupAddress: event.pickupAddress,
@@ -428,8 +503,46 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
         vehicles: vehiclesList,
         calculatedFares: fares,
         originalFares: Map<String, double>.from(fares),
-        selectedVehicle: vehiclesList.isNotEmpty ? vehiclesList.first : vehiclesList.first, // fallback safe
-      ));
+        selectedVehicle: initialVehicle,
+      );
+
+      final queuedPromo = pendingPromoCode;
+      if (queuedPromo == null || queuedPromo.isEmpty) {
+        emit(loadedState);
+        return;
+      }
+
+      _pendingPromoCode = null;
+      try {
+        await _storage?.cacheData(_pendingPromoCacheKey, null);
+      } catch (_) {}
+
+      final selectedFare = fares[initialVehicle.id] ?? initialVehicle.baseFare;
+      try {
+        final promoResult = await _bookingRepository.validatePromo(
+          queuedPromo,
+          selectedFare,
+          vehicleTypeId: initialVehicle.id,
+        );
+        final double finalFare =
+            ((promoResult['finalFareMinor'] as num?) ?? 0).toDouble() / 100.0;
+        final double discountAmount =
+            ((promoResult['discountAmountMinor'] as num?) ?? 0).toDouble() / 100.0;
+        final String? description = promoResult['description']?.toString();
+        final newFares = Map<String, double>.from(fares);
+        newFares[initialVehicle.id] = finalFare;
+
+        emit(loadedState.copyWith(
+          calculatedFares: newFares,
+          appliedPromoCode: promoResult['code']?.toString() ?? queuedPromo,
+          discountAmount: discountAmount,
+          promoDescription: description,
+        ));
+      } catch (promoErr) {
+        emit(loadedState);
+        emit(BookingError.from(promoErr));
+        emit(loadedState);
+      }
 
     } catch (e) {
       print('[BookingBloc] SetRideLocations failed with error: $e');

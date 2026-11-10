@@ -13,7 +13,9 @@ import '../../domain/repositories/wallet_repository.dart';
 import '../../../../core/widgets/custom_toast.dart';
 
 class AddFundsPage extends StatefulWidget {
-  const AddFundsPage({super.key});
+  final String? initialCouponCode;
+
+  const AddFundsPage({super.key, this.initialCouponCode});
 
   @override
   State<AddFundsPage> createState() => _AddFundsPageState();
@@ -49,6 +51,53 @@ class _AddFundsPageState extends State<AddFundsPage> {
     _selectedAmount = 200.0;
     _applyDefaultAmount();
     _loadSavedCards();
+    final initialCode = widget.initialCouponCode?.trim();
+    if (initialCode != null && initialCode.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _preApplyCoupon(initialCode);
+      });
+    }
+  }
+
+  Future<void> _preApplyCoupon(String code) async {
+    final normalized = code.trim().toUpperCase();
+    var error = await _applyCoupon(normalized);
+    if (!mounted) return;
+
+    // If the banner's wallet coupon requires a higher minimum top-up than the
+    // default preset amount, automatically raise the amount to the DB minimum
+    // and re-apply so the rider lands with the coupon already applied.
+    if (error != null) {
+      try {
+        final coupons = await di.sl<WalletRepository>().getTopupCoupons();
+        final match = coupons
+            .where(
+              (c) => c['code']?.toString().trim().toUpperCase() == normalized,
+            )
+            .firstOrNull;
+        final minMinor = (match?['minFareMinor'] as num?)?.toDouble() ?? 0;
+        final bumpMajor = (minMinor / 100.0).ceilToDouble();
+        if (mounted &&
+            bumpMajor > _selectedAmount &&
+            match?['canApply'] != false) {
+          setState(() {
+            _selectedAmount = bumpMajor;
+            _amountController.text = bumpMajor.toStringAsFixed(0);
+          });
+          error = await _applyCoupon(normalized);
+        }
+      } catch (_) {}
+    }
+
+    if (!mounted) return;
+    if (error != null) {
+      setState(() {
+        _couponError = error;
+      });
+      CustomToast.show(context, error);
+    } else {
+      CustomToast.show(context, 'Coupon $normalized applied!');
+    }
   }
 
   // Only cards usable for this wallet's currency/region are offered; the preferred one is

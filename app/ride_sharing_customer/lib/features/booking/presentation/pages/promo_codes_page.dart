@@ -9,7 +9,9 @@ import '../../domain/repositories/booking_repository.dart';
 import '../bloc/booking_bloc.dart';
 
 class PromoCodesPage extends StatefulWidget {
-  const PromoCodesPage({super.key});
+  final String? initialSection;
+
+  const PromoCodesPage({super.key, this.initialSection});
 
   @override
   State<PromoCodesPage> createState() => _PromoCodesPageState();
@@ -18,11 +20,13 @@ class PromoCodesPage extends StatefulWidget {
 class _PromoCodesPageState extends State<PromoCodesPage> {
   final TextEditingController _promoController = TextEditingController();
   final TextEditingController _referralController = TextEditingController();
+  final GlobalKey _referralSectionKey = GlobalKey();
 
   bool _isApplying = false;
   bool _isApplyingReferral = false;
   bool _isLoadingReferralInfo = true;
   bool _isLoadingPromos = true;
+  bool _didScrollToInitialSection = false;
 
   String? _myReferralCode;
   int _totalReferrals = 0;
@@ -35,6 +39,30 @@ class _PromoCodesPageState extends State<PromoCodesPage> {
     super.initState();
     _loadPromos();
     _loadReferralInfo();
+    if (widget.initialSection == 'referral') {
+      _scrollToReferralSection(markDone: false);
+    }
+  }
+
+  void _scrollToReferralSection({bool markDone = true}) {
+    if (widget.initialSection != 'referral' || _didScrollToInitialSection) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final ctx = _referralSectionKey.currentContext;
+      if (ctx != null) {
+        if (markDone) {
+          _didScrollToInitialSection = true;
+        }
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeOutCubic,
+          alignment: 0.1,
+        );
+      }
+    });
   }
 
   Future<void> _loadPromos() async {
@@ -130,71 +158,19 @@ class _PromoCodesPageState extends State<PromoCodesPage> {
               };
             }).toList();
           } else {
-            // Fallback default sample promos if none configured in DB yet
-            _availableOffers = [
-              {
-                'code': 'WELCOME50',
-                'title': '50% Off First Ride',
-                'description':
-                    'Get 50% discount on your first ride up to ${AppConstants.currencySymbol}100.',
-                'minFare': 100,
-                'discountType': 'percentage',
-                'discountValue': '50%',
-                'tag': 'FIRST RIDE',
-                'color': const Color(0xFF009048),
-                'canApply': true,
-                'alreadyApplied': false,
-                'statusLabel': 'Available',
-              },
-              {
-                'code': 'FLAT100',
-                'title': 'Flat ${AppConstants.currencySymbol}100 Off',
-                'description': 'Enjoy flat ${AppConstants.currencySymbol}100 savings on rides above ${AppConstants.currencySymbol}200.',
-                'minFare': 200,
-                'discountType': 'flat',
-                'discountValue': '${AppConstants.currencySymbol}100',
-                'tag': 'BEST VALUE',
-                'color': const Color(0xFF0065B3),
-                'canApply': true,
-                'alreadyApplied': false,
-                'statusLabel': 'Available',
-              },
-              {
-                'code': 'WEEKEND25',
-                'title': '25% Weekend Discount',
-                'description': 'Save 25% on peak weekend trips up to ${AppConstants.currencySymbol}50.',
-                'minFare': 150,
-                'discountType': 'percentage',
-                'discountValue': '25%',
-                'tag': 'WEEKEND',
-                'color': const Color(0xFF7C3AED),
-                'canApply': true,
-                'alreadyApplied': false,
-                'statusLabel': 'Available',
-              },
-              {
-                'code': 'FESTIVE50',
-                'title': '20% Festive Savings',
-                'description': 'Special 20% discount on city rides above ${AppConstants.currencySymbol}250.',
-                'minFare': 250,
-                'discountType': 'percentage',
-                'discountValue': '20%',
-                'tag': 'SPECIAL',
-                'color': const Color(0xFFE65100),
-                'canApply': true,
-                'alreadyApplied': false,
-                'statusLabel': 'Available',
-              },
-            ];
+            _availableOffers = [];
           }
           _isLoadingPromos = false;
         });
+        _scrollToReferralSection();
       }
     } catch (e) {
       if (mounted) {
         setState(() {
+          _availableOffers = [];
           _isLoadingPromos = false;
         });
+        _scrollToReferralSection();
       }
     }
   }
@@ -330,6 +306,7 @@ class _PromoCodesPageState extends State<PromoCodesPage> {
               height: 48,
               child: ElevatedButton(
                 onPressed: () {
+                  context.read<BookingBloc>().add(SetPendingPromoCode(code));
                   Navigator.of(ctx).pop();
                   context.pop();
                 },
@@ -719,6 +696,47 @@ class _PromoCodesPageState extends State<PromoCodesPage> {
                     child: CircularProgressIndicator(color: Color(0xFF009048)),
                   ),
                 )
+              else if (_availableOffers.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 28,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: const Column(
+                    children: [
+                      Icon(
+                        Icons.local_offer_outlined,
+                        color: Color(0xFF94A3B8),
+                        size: 32,
+                      ),
+                      SizedBox(height: 10),
+                      Text(
+                        'No active offers right now',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Only live offers configured for your region are shown here. Enter a promo code above if you have one.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF64748B),
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
               else
                 ..._availableOffers.map((offer) => _buildOfferCard(offer)),
 
@@ -746,10 +764,8 @@ class _PromoCodesPageState extends State<PromoCodesPage> {
         offer['statusLabel']?.toString() ??
         (canApply ? 'Available' : 'Unavailable');
 
-    // Parse max discount and valid till if available or default
-    final maxDiscount =
-        offer['maxDiscount'] ?? (offer['discountType'] == 'flat' ? null : 100);
-    final validTill = offer['validTill'] ?? '31 Dec 2026';
+    final maxDiscount = offer['maxDiscount'];
+    final validTill = offer['validTill']?.toString();
 
     return BlocBuilder<BookingBloc, BookingState>(
       builder: (context, state) {
@@ -828,7 +844,9 @@ class _PromoCodesPageState extends State<PromoCodesPage> {
                           ),
                         ),
                         Text(
-                          'Valid till $validTill',
+                          validTill != null && validTill.isNotEmpty
+                              ? 'Valid till $validTill'
+                              : 'Active offer',
                           style: const TextStyle(
                             fontSize: 11,
                             color: Color(0xFF94A3B8),
@@ -1103,6 +1121,7 @@ class _PromoCodesPageState extends State<PromoCodesPage> {
 
   Widget _buildReferralSection() {
     return Container(
+      key: _referralSectionKey,
       decoration: BoxDecoration(
         color: const Color(0xFFF0FDF4),
         borderRadius: BorderRadius.circular(18),

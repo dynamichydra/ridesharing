@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import '../../domain/entities/promo_banner_entity.dart';
 import '../../domain/repositories/home_repository.dart';
 
 // ==========================================
@@ -14,6 +15,15 @@ abstract class HomeEvent extends Equatable {
 }
 
 class LoadHomeData extends HomeEvent {}
+
+class RefreshHomeBanners extends HomeEvent {
+  final String? countryCode;
+
+  const RefreshHomeBanners({this.countryCode});
+
+  @override
+  List<Object?> get props => [countryCode];
+}
 
 class SearchPlacesQueryChanged extends HomeEvent {
   final String query;
@@ -43,12 +53,14 @@ class HomeLoaded extends HomeState {
   final List<Map<String, dynamic>> savedPlaces;
   final List<Map<String, dynamic>> recentRides;
   final List<Map<String, dynamic>> searchResults;
+  final List<PromoBannerEntity> promoBanners;
 
   const HomeLoaded({
     required this.currentPosition,
     required this.savedPlaces,
     this.recentRides = const [],
     this.searchResults = const [],
+    this.promoBanners = const [],
   });
 
   HomeLoaded copyWith({
@@ -56,17 +68,25 @@ class HomeLoaded extends HomeState {
     List<Map<String, dynamic>>? savedPlaces,
     List<Map<String, dynamic>>? recentRides,
     List<Map<String, dynamic>>? searchResults,
+    List<PromoBannerEntity>? promoBanners,
   }) {
     return HomeLoaded(
       currentPosition: currentPosition ?? this.currentPosition,
       savedPlaces: savedPlaces ?? this.savedPlaces,
       recentRides: recentRides ?? this.recentRides,
       searchResults: searchResults ?? this.searchResults,
+      promoBanners: promoBanners ?? this.promoBanners,
     );
   }
 
   @override
-  List<Object?> get props => [currentPosition, savedPlaces, recentRides, searchResults];
+  List<Object?> get props => [
+        currentPosition,
+        savedPlaces,
+        recentRides,
+        searchResults,
+        promoBanners,
+      ];
 }
 
 class HomeError extends HomeState {
@@ -86,6 +106,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
   HomeBloc(this._homeRepository) : super(HomeInitial()) {
     on<LoadHomeData>(_onLoadHomeData);
+    on<RefreshHomeBanners>(_onRefreshHomeBanners);
     on<SearchPlacesQueryChanged>(_onSearchPlacesQueryChanged);
   }
 
@@ -94,13 +115,46 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       emit(HomeLoading());
     }
     try {
-      final position = await _homeRepository.getCurrentLocation();
-      final saved = await _homeRepository.getSavedPlaces();
-      final recent = await _homeRepository.getRecentRides();
-      emit(HomeLoaded(currentPosition: position, savedPlaces: saved, recentRides: recent));
+      final results = await Future.wait<dynamic>([
+        _homeRepository.getCurrentLocation(),
+        _homeRepository.getSavedPlaces(),
+        _homeRepository.getRecentRides(),
+        _homeRepository
+            .getHomeBanners()
+            .catchError((_) => <PromoBannerEntity>[]),
+      ]);
+      final position = results[0] as LatLng;
+      final saved = results[1] as List<Map<String, dynamic>>;
+      final recent = results[2] as List<Map<String, dynamic>>;
+      final banners = results[3] as List<PromoBannerEntity>;
+      final currentState = state;
+      emit(HomeLoaded(
+        currentPosition: position,
+        savedPlaces: saved,
+        recentRides: recent,
+        searchResults: currentState is HomeLoaded ? currentState.searchResults : const [],
+        promoBanners: banners,
+      ));
     } catch (e) {
       if (state is! HomeLoaded) {
         emit(HomeError(e.toString()));
+      }
+    }
+  }
+
+  Future<void> _onRefreshHomeBanners(
+    RefreshHomeBanners event,
+    Emitter<HomeState> emit,
+  ) async {
+    final currentState = state;
+    if (currentState is HomeLoaded) {
+      try {
+        final banners = await _homeRepository.getHomeBanners(
+          countryCode: event.countryCode,
+        );
+        emit(currentState.copyWith(promoBanners: banners));
+      } catch (_) {
+        // Keep existing banners cleanly on refresh failure
       }
     }
   }

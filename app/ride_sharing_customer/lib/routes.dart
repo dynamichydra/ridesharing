@@ -191,7 +191,13 @@ class AppRoutes {
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
         path: addFunds,
-        builder: (context, state) => const AddFundsPage(),
+        builder: (context, state) {
+          final extra = state.extra is Map ? Map<String, dynamic>.from(state.extra as Map) : null;
+          final promoCode =
+              state.uri.queryParameters['promoCode'] ??
+              extra?['promoCode']?.toString();
+          return AddFundsPage(initialCouponCode: promoCode);
+        },
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
@@ -238,7 +244,13 @@ class AppRoutes {
         path: selectLocation,
         builder: (context, state) {
           final extra = state.extra is Map ? Map<String, dynamic>.from(state.extra as Map) : null;
-          return SelectLocationPage(initialLocation: extra);
+          final preferredVehicle =
+              state.uri.queryParameters['vehicle'] ??
+              extra?['preferredVehicleType']?.toString();
+          return SelectLocationPage(
+            initialLocation: extra,
+            preferredVehicleType: preferredVehicle,
+          );
         },
       ),
       GoRoute(
@@ -249,7 +261,13 @@ class AppRoutes {
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
         path: promoCodes,
-        builder: (context, state) => const PromoCodesPage(),
+        builder: (context, state) {
+          final extra = state.extra is Map ? Map<String, dynamic>.from(state.extra as Map) : null;
+          final section =
+              state.uri.queryParameters['section'] ??
+              extra?['section']?.toString();
+          return PromoCodesPage(initialSection: section);
+        },
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
