@@ -68,7 +68,7 @@ export const citySchema = z.object({
   cityTypeId: z.string().optional(),
   name: z.string().trim().min(1, "City name is required"),
   code: z.string().trim().min(1, "City code is required"),
-  currencyCode: z.string().trim(),
+  currencyCode: z.string().regex(/^(?:[A-Z]{3})?$/, "Select a valid currency"),
   timezone: z.string().trim(),
   polygon: z.string().optional(),
   resolution: z
@@ -88,7 +88,7 @@ export const emptyCityFormValues: CityFormValues = {
   cityTypeId: "",
   name: "",
   code: "",
-  currencyCode: "INR",
+  currencyCode: "",
   timezone: "UTC",
   polygon: "",
   resolution: "8",

@@ -184,7 +184,7 @@ export interface CreateCityPayload {
   cityTypeId?: string | null;
   name: string;
   code?: string;
-  currencyCode?: string;
+  currencyCode?: string | null;
   timezone?: string;
   boundary?: string;
   polygon?: GeoJSONPolygon;

@@ -9,16 +9,18 @@ import { CheckCircle2, AlertCircle, Wand2, Sparkles, Map, Code2, Globe } from "l
 import { parseGeoJSONPolygonInput } from "../utils";
 import { ServiceAreaMapDrawer } from "./service-area-map-drawer";
 import type { CityFormValues } from "../schema";
-import type { Country, State, CityType } from "../types";
+import type { Country, State, CityType, Currency } from "../types";
 
 interface CityFormProps {
   form: UseFormReturn<CityFormValues>;
   countries: Country[];
   states: State[];
   cityTypes?: CityType[];
+  currencies: Currency[];
+  inheritedCurrencyCode?: string;
 }
 
-export function CityForm({ form, countries, states, cityTypes = [] }: CityFormProps) {
+export function CityForm({ form, countries, states, cityTypes = [], currencies, inheritedCurrencyCode }: CityFormProps) {
   const {
     register,
     control,
@@ -99,10 +101,6 @@ export function CityForm({ form, countries, states, cityTypes = [] }: CityFormPr
                 onChange={(e) => {
                   field.onChange(e.target.value);
                   setValue("stateId", "");
-                  const matchedCountry = countries.find((c) => c.id === e.target.value);
-                  if (matchedCountry?.currencyCode) {
-                    setValue("currencyCode", matchedCountry.currencyCode);
-                  }
                 }}
               >
                 <NativeSelectOption value="">Select country</NativeSelectOption>
@@ -187,8 +185,28 @@ export function CityForm({ form, countries, states, cityTypes = [] }: CityFormPr
       {/* Currency, Timezone, Sort Order & Active Status */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
         <div className="space-y-2">
-          <Label htmlFor="ct-currency">Currency Code</Label>
-          <Input id="ct-currency" placeholder="e.g. INR, USD" className="font-mono uppercase text-xs" {...register("currencyCode")} />
+          <Label htmlFor="ct-currency">Currency</Label>
+          <Controller
+            name="currencyCode"
+            control={control}
+            render={({ field }) => {
+              const selectedCode = field.value || inheritedCurrencyCode || "";
+              return (
+                <NativeSelect id="ct-currency" {...field} value={selectedCode}>
+                  <NativeSelectOption value="" disabled>Select currency</NativeSelectOption>
+                  {selectedCode && !currencies.some((currency) => currency.code === selectedCode) && (
+                    <NativeSelectOption value={selectedCode}>{selectedCode}</NativeSelectOption>
+                  )}
+                  {currencies.map((currency) => (
+                    <NativeSelectOption key={currency.id} value={currency.code}>
+                      {currency.code} - {currency.name}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              );
+            }}
+          />
+          {errors.currencyCode && <p className="text-xs text-destructive">{errors.currencyCode.message}</p>}
         </div>
 
         <div className="space-y-2">

@@ -8,9 +8,10 @@ import type { Currency } from "../types";
 interface CountryFormProps {
   form: UseFormReturn<CountryFormValues>;
   currencies?: Currency[];
+  currenciesLoading?: boolean;
 }
 
-export function CountryForm({ form, currencies = [] }: CountryFormProps) {
+export function CountryForm({ form, currencies = [], currenciesLoading = false }: CountryFormProps) {
   const {
     register,
     control,
@@ -42,23 +43,27 @@ export function CountryForm({ form, currencies = [] }: CountryFormProps) {
 
         <div className="space-y-2">
           <Label htmlFor="c-currencyCode">Currency</Label>
-          {currencies.length > 0 ? (
-            <NativeSelect id="c-currencyCode" {...register("currencyCode")}>
-              <NativeSelectOption value="">Select currency</NativeSelectOption>
-              {currencies.map((cur) => (
-                <NativeSelectOption key={cur.id} value={cur.code}>
-                  {cur.code} - {cur.name} ({cur.symbol})
+          <Controller
+            name="currencyCode"
+            control={control}
+            render={({ field }) => (
+              <NativeSelect id="c-currencyCode" {...field}>
+                <NativeSelectOption value="" disabled>
+                  {currencies.length > 0
+                    ? "Select currency"
+                    : currenciesLoading ? "Loading currencies…" : "No active currencies available"}
                 </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          ) : (
-            <Input
-              id="c-currencyCode"
-              placeholder="e.g. INR"
-              maxLength={3}
-              {...register("currencyCode")}
-            />
-          )}
+                {field.value && !currencies.some((currency) => currency.code === field.value) && (
+                  <NativeSelectOption value={field.value}>{field.value}</NativeSelectOption>
+                )}
+                {currencies.map((currency) => (
+                  <NativeSelectOption key={currency.id} value={currency.code}>
+                    {currency.code} - {currency.name} ({currency.symbol})
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            )}
+          />
           {errors.currencyCode && (
             <p className="text-xs text-destructive">{errors.currencyCode.message}</p>
           )}

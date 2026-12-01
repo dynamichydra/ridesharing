@@ -247,8 +247,10 @@ class _RideOptionsPageState extends State<RideOptionsPage> {
   }
 
   String _getVehicleAsset(String name) {
-    final lower = name.toLowerCase();
-    if (lower.contains('bike') ||
+    final lower = name.trim().toLowerCase();
+    if (lower == 'ev') {
+      return 'assets/icons/ev.png';
+    } else if (lower.contains('bike') ||
         lower.contains('moto') ||
         lower.contains('two')) {
       return 'assets/icons/bike.png';

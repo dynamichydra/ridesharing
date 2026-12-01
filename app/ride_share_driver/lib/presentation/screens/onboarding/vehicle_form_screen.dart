@@ -662,8 +662,10 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
                                           color: AppColors.surface,
                                           borderRadius: BorderRadius.circular(10),
                                         ),
-                                        child: const Icon(
-                                          Icons.directions_car_filled_rounded,
+                                        child: Icon(
+                                          catName.trim().toLowerCase() == 'ev'
+                                              ? Icons.electric_car_rounded
+                                              : Icons.directions_car_filled_rounded,
                                           size: 18,
                                           color: AppColors.secondary,
                                         ),

@@ -11,7 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { citySchema, emptyCityFormValues, type CityFormValues } from "../schema";
 import { CityForm } from "./city-form";
-import { useCreateCity, useUpdateCity, useStates, useCityTypes } from "../hooks";
+import { useCreateCity, useUpdateCity, useStates, useCityTypes, useCurrencyOptions } from "../hooks";
 import { parseGeoJSONPolygonInput } from "../utils";
 import type { City, Country, CreateCityPayload } from "../types";
 
@@ -43,6 +43,7 @@ export function CityFormDialog({
 
   const { data: cityTypesData } = useCityTypes({ limit: 100 });
   const cityTypes = cityTypesData?.MESSAGE ?? [];
+  const { data: currenciesData } = useCurrencyOptions();
 
   useEffect(() => {
     if (!open) return;
@@ -54,7 +55,7 @@ export function CityFormDialog({
             cityTypeId: city.cityTypeId || "",
             name: city.name,
             code: city.code || city.name.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10),
-            currencyCode: city.currencyCode || "INR",
+            currencyCode: city.currencyCode ?? "",
             timezone: city.timezone || "UTC",
             polygon: city.polygon ? JSON.stringify(city.polygon, null, 2) : "",
             resolution: city.resolution != null ? String(city.resolution) : "8",
@@ -72,6 +73,9 @@ export function CityFormDialog({
   }, [open, city, defaultCountryId, defaultStateId, form]);
 
   const selectedCountryId = form.watch("countryId");
+  const inheritedCurrencyCode = city
+    ? countries.find((country) => country.id === selectedCountryId)?.currencyCode
+    : undefined;
   const { data: statesData } = useStates({
     countryId: selectedCountryId || undefined,
     limit: 100,
@@ -79,6 +83,11 @@ export function CityFormDialog({
   const states = selectedCountryId ? statesData?.MESSAGE ?? [] : [];
 
   const onSubmit = form.handleSubmit((values) => {
+    if (!city && !values.currencyCode) {
+      form.setError("currencyCode", { type: "required", message: "Select a currency" }, { shouldFocus: true });
+      return;
+    }
+
     let polygon = undefined;
     if (values.polygon && values.polygon.trim()) {
       const parsed = parseGeoJSONPolygonInput(values.polygon);
@@ -93,7 +102,7 @@ export function CityFormDialog({
       cityTypeId: values.cityTypeId || null,
       name: values.name,
       code: values.code,
-      currencyCode: values.currencyCode || "INR",
+      currencyCode: values.currencyCode || null,
       timezone: values.timezone || undefined,
       polygon,
       boundary: values.polygon || undefined,
@@ -117,7 +126,14 @@ export function CityFormDialog({
           <DialogTitle>{city ? "Edit Operational City" : "Add Operational City"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4">
-          <CityForm form={form} countries={countries} states={states} cityTypes={cityTypes} />
+          <CityForm
+            form={form}
+            countries={countries}
+            states={states}
+            cityTypes={cityTypes}
+            currencies={currenciesData?.MESSAGE ?? []}
+            inheritedCurrencyCode={inheritedCurrencyCode}
+          />
           <DialogFooter className="pt-2">
             <Button
               type="button"

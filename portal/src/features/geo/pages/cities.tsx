@@ -33,7 +33,7 @@ export default function CitiesTab() {
   const { data: cityTypesData } = useCityTypes({ limit: 100 });
   const cityTypes = cityTypesData?.MESSAGE ?? [];
 
-  const { data, isLoading, isFetching } = useCities({
+  const { data, isLoading, isFetching, isError, refetch } = useCities({
     countryId,
     stateId,
     cityTypeId,
@@ -41,13 +41,12 @@ export default function CitiesTab() {
     page,
     limit: 20,
   });
+  const hasLoadError = isError && !data;
   const setActiveMutation = useSetCityActive();
   const deleteMutation = useDeleteCity();
 
   const countriesMap = useMemo(() => {
-    const map = new Map<string, string>();
-    countries.forEach((c) => map.set(c.id, c.name));
-    return map;
+    return new Map(countries.map((country) => [country.id, country]));
   }, [countries]);
 
   const statesMap = useMemo(() => {
@@ -143,7 +142,7 @@ export default function CitiesTab() {
       <div className="flex items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-foreground">Operational Cities &amp; Service Areas</h3>
-          <p className="text-xs text-muted-foreground">{data?.COUNT ?? (data?.MESSAGE ?? []).length} operational cities configured with geographic boundaries and H3 coverage.</p>
+          {data && <p className="text-xs text-muted-foreground">{data.COUNT ?? data.MESSAGE.length} operational cities configured with geographic boundaries and H3 coverage.</p>}
         </div>
         <Button onClick={handleAdd} size="sm" className="gap-2 cursor-pointer">
           <Plus className="h-4 w-4" /> Add Operational City
@@ -158,15 +157,24 @@ export default function CitiesTab() {
         className="border-none shadow-none bg-accent/20"
       />
 
-      <DataTable
-        columns={columns}
-        data={data?.MESSAGE ?? []}
-        pageCount={data?.PAGINATION?.totalPages || 0}
-        pageIndex={page - 1}
-        onPageChange={handlePageChange}
-        isLoading={isLoading}
-        isFetching={isFetching}
-      />
+      {hasLoadError ? (
+        <div role="alert" className="flex items-center justify-between gap-4 rounded-md border p-4">
+          <p className="text-sm text-destructive">Couldn’t load cities and service areas.</p>
+          <Button type="button" size="sm" variant="outline" onClick={() => void refetch()} disabled={isFetching}>
+            {isFetching ? "Retrying…" : "Retry"}
+          </Button>
+        </div>
+      ) : (
+        <DataTable
+          columns={columns}
+          data={data?.MESSAGE ?? []}
+          pageCount={data?.PAGINATION?.totalPages || 0}
+          pageIndex={page - 1}
+          onPageChange={handlePageChange}
+          isLoading={isLoading}
+          isFetching={isFetching}
+        />
+      )}
 
       <CityFormDialog
         open={isDialogOpen}
@@ -184,7 +192,7 @@ export default function CitiesTab() {
         }}
         city={hexModalCity}
         stateName={hexModalCity ? statesMap.get(hexModalCity.stateId) : undefined}
-        countryName={hexModalCity ? countriesMap.get(hexModalCity.countryId) : undefined}
+        countryName={hexModalCity ? countriesMap.get(hexModalCity.countryId)?.name : undefined}
       />
     </div>
   );

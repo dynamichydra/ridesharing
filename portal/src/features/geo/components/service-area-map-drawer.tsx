@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import { loadGoogleMapsScript } from "@/lib/google-maps";
+import { loadGoogleMapsScript, onGoogleMapsAuthFailure } from "@/lib/google-maps";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, Loader2, RefreshCw, Trash2, MapPin, PencilLine } from "lucide-react";
 
@@ -136,20 +136,15 @@ export function ServiceAreaMapDrawer({
 
   // ── 1. Load Google Maps script ────────────────────────────────────────────
   useEffect(() => {
-    if (window.google?.maps?.Map) {
-      setMapLoaded(true);
-      return;
-    }
-    window.gm_authFailure = () =>
-      setLoadError("Google Maps authentication failed. Check API key restrictions or billing.");
-
+    let mounted = true;
+    const unsubscribe = onGoogleMapsAuthFailure((error) => setLoadError(error.message));
     loadGoogleMapsScript()
-      .then(() => setMapLoaded(true))
-      .catch(() =>
-        setLoadError(
-          "Failed to load Google Maps. Check internet connection and API key configuration."
-        )
-      );
+      .then(() => { if (mounted) setMapLoaded(true); })
+      .catch((error: Error) => { if (mounted) setLoadError(error.message); });
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
   }, []);
 
   // ── 2. Serialize polygon path → notify parent ─────────────────────────────
@@ -432,7 +427,7 @@ export function ServiceAreaMapDrawer({
     setLoadError(null);
     loadGoogleMapsScript()
       .then(() => setMapLoaded(true))
-      .catch(() => setLoadError("Still unable to load Google Maps. Check network and API key."));
+      .catch((error: Error) => setLoadError(error.message));
   };
 
   return (

@@ -2,10 +2,10 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Ban, CheckCircle2, Pencil, XCircle, Hexagon, Map, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import type { City } from "../types";
+import type { City, Country } from "../types";
 
 interface Props {
-  countriesMap: Map<string, string>;
+  countriesMap: Map<string, Country>;
   statesMap: Map<string, string>;
   onEdit: (city: City) => void;
   onToggleActive: (city: City) => void;
@@ -57,16 +57,17 @@ export function getCityColumns({
       header: "Country",
       cell: ({ row }) => (
         <span className="text-muted-foreground text-sm">
-          {countriesMap.get(row.original.countryId) || row.original.countryId}
+          {countriesMap.get(row.original.countryId)?.name || row.original.countryId}
         </span>
       ),
     },
     {
-      accessorKey: "currencyCode",
+      id: "currencyCode",
+      accessorFn: (city) => city.currencyCode ?? countriesMap.get(city.countryId)?.currencyCode,
       header: "Currency",
-      cell: ({ row }) => (
+      cell: ({ getValue }) => (
         <span className="font-mono text-xs text-foreground font-semibold">
-          {row.original.currencyCode || "INR"}
+          {getValue<string>() || "—"}
         </span>
       ),
     },

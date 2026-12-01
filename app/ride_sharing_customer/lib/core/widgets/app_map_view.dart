@@ -186,7 +186,9 @@ class _AppMapViewState extends State<AppMapView> with TickerProviderStateMixin {
     final type = widget.driverVehicleType!.toLowerCase();
     String assetPath = 'assets/ride-option/cab.png'; // default
     
-    if (type.contains('auto')) {
+    if (type.trim() == 'ev') {
+      assetPath = 'assets/ride-option/ev-top.png';
+    } else if (type.contains('auto')) {
       assetPath = 'assets/ride-option/auto.png';
     } else if (type.contains('bike') || type.contains('moto') || type.contains('two')) {
       assetPath = 'assets/ride-option/bike.png';

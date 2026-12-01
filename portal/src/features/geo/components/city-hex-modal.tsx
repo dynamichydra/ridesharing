@@ -23,7 +23,7 @@ import {
   Building2,
 } from "lucide-react";
 import type { City } from "../types";
-import { loadGoogleMapsScript } from "@/lib/google-maps";
+import { loadGoogleMapsScript, onGoogleMapsAuthFailure } from "@/lib/google-maps";
 
 interface CityHexModalProps {
   open: boolean;
@@ -158,21 +158,15 @@ export function CityHexModal({
   } | null>(null);
 
   useEffect(() => {
-    if (window.google?.maps?.Map) {
-      setMapLoaded(true);
-      return;
-    }
-
-    window.gm_authFailure = () => {
-      setLoadError("Google Maps authentication warning: check API key restrictions or billing.");
-    };
-
+    let mounted = true;
+    const unsubscribe = onGoogleMapsAuthFailure((error) => setLoadError(error.message));
     loadGoogleMapsScript()
-      .then(() => setMapLoaded(true))
-      .catch((err) => {
-        console.error("Google Maps load failure:", err);
-        setLoadError("Failed to load Google Maps API script. Please check your internet connection.");
-      });
+      .then(() => { if (mounted) setMapLoaded(true); })
+      .catch((error: Error) => { if (mounted) setLoadError(error.message); });
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
   }, []);
 
   const { boundaryCoords, hexCells, resolution } = useMemo(() => {
@@ -597,7 +591,9 @@ export function CityHexModal({
                 className="h-7 text-xs gap-1"
                 onClick={() => {
                   setLoadError(null);
-                  loadGoogleMapsScript().then(() => setMapLoaded(true));
+                  loadGoogleMapsScript()
+                    .then(() => setMapLoaded(true))
+                    .catch((error: Error) => setLoadError(error.message));
                 }}
               >
                 <RefreshCw className="h-3 w-3" /> Retry

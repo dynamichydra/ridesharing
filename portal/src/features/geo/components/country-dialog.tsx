@@ -26,7 +26,7 @@ export function CountryFormDialog({ open, onOpenChange, country, currencies: pas
   const updateMutation = useUpdateCountry();
   const isPending = createMutation.isPending || updateMutation.isPending;
 
-  const { data: currenciesData } = useCurrencyOptions();
+  const { data: currenciesData, isPending: currenciesLoading } = useCurrencyOptions();
   const currencies = passedCurrencies || currenciesData?.MESSAGE || [];
 
   const form = useForm<CountryFormValues>({
@@ -79,7 +79,7 @@ export function CountryFormDialog({ open, onOpenChange, country, currencies: pas
           <DialogTitle>{country ? "Edit Country" : "Add Country"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={onSubmit}>
-          <CountryForm form={form} currencies={currencies} />
+          <CountryForm form={form} currencies={currencies} currenciesLoading={currenciesLoading} />
           <DialogFooter className="pt-4">
             <Button
               type="button"
