@@ -9,7 +9,7 @@
  * What it seeds:
  *   1.  1  super admin
  *   2.  2  countries       (India — default, Canada)
- *   3.  4  vehicle types   (Bike, Auto, Cab, Premium Cab) — global catalog, flat global rate
+ *   3.  5  vehicle types   (Bike, Auto, Cab, Premium Cab, EV) — global catalog, flat global rate
  *   4. 11  vehicle models  (brand/model → type catalog, e.g. Splendor → Bike)
  *   5.  5  zones           (3 Kolkata, 2 Toronto)
  *   6.  7  fare rules      (1 global, 5 India-scoped, 1 Canada-scoped)
@@ -276,7 +276,13 @@ async function seed() {
   if (!vtPremium) [vtPremium] = await db.select().from(vehicleTypes).where(eq(vehicleTypes.slug, 'premium-cab'));
 
 
-  log.ok(`Bike 15+6/km, Auto 25+10/km, Cab 50+14/km, Premium 100+20/km — same flat rate in every country`);
+  let [vtEv] = await db.insert(vehicleTypes).values({
+    name: 'EV', slug: 'ev', capacity: 4, sortOrder: 5, isActive: true, createdBy: superAdmin?.id,
+    baseRateMinor: 5000, perKmRateMinor: 1400, perMinRateMinor: 100, minFareMinor: 8000,
+  }).onConflictDoNothing().returning();
+  if (!vtEv) [vtEv] = await db.select().from(vehicleTypes).where(eq(vehicleTypes.slug, 'ev'));
+
+  log.ok(`Bike 15+6/km, Auto 25+10/km, Cab 50+14/km, Premium 100+20/km, EV 50+14/km — same flat rate in every country`);
 
   // ── 2c. Vehicle Models (brand/model → type catalog) ────────────────────────
   // Drivers pick one of these when registering a vehicle instead of self-declaring a
@@ -297,11 +303,12 @@ async function seed() {
     { vehicleTypeId: vtPremium?.id, brand: 'Toyota',       name: 'Innova Crysta' },
     { vehicleTypeId: vtPremium?.id, brand: 'Toyota',       name: 'Fortuner' },
     { vehicleTypeId: vtPremium?.id, brand: 'Mahindra',     name: 'XUV700' },
+    { vehicleTypeId: vtEv?.id,      brand: 'Tata',         name: 'Nexon EV' },
   ].map((m, i) => ({ ...m, slug: modelSlug(m.brand, m.name), sortOrder: i + 1, isActive: true, createdBy: superAdmin?.id }));
 
   await db.insert(vehicleModels).values(vehicleModelRows).onConflictDoNothing();
 
-  log.ok(`11 vehicle models seeded (Splendor/Apache/Passion → Bike, RE/Ape Auto → Auto, WagonR/Swift Dzire/i10 → Cab, Innova/Fortuner/XUV700 → Premium Cab)`);
+  log.ok(`12 vehicle models seeded (Splendor/Apache/Passion → Bike, RE/Ape Auto → Auto, WagonR/Swift Dzire/i10 → Cab, Innova/Fortuner/XUV700 → Premium Cab, Nexon EV → EV)`);
 
   // ── 3. Zones ────────────────────────────────────────────────────────────────
   log.section('3. Zones');

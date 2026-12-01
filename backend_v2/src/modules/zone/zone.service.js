@@ -144,6 +144,7 @@ export async function isLocationInServiceArea(lat, lng) {
       name: matchingCity.name,
       countryId: matchingCity.countryId,
       cityTypeId: matchingCity.cityTypeId,
+      currencyCode: matchingCity.currencyCode,
       timezone: matchingCity.timezone,
     },
     zone: matchedZone,

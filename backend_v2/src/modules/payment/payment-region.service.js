@@ -48,9 +48,9 @@ export async function resolvePaymentRegion({
   currencyCode = null,
   amountMinor = 0,
   transactionType = 'ride_fare',
-} = {}) {
+} = {}, { quotedCurrencyCode = null } = {}) {
   let resolvedCountryId = null;
-  let resolvedCurrency = null;
+  let resolvedCurrency = quotedCurrencyCode;
   let resolvedAmountMinor = amountMinor;
   let governingRide = null;
 
@@ -75,6 +75,7 @@ export async function resolvePaymentRegion({
       const geoResult = await validateLocationInServiceArea(parseFloat(pickupLat), parseFloat(pickupLng));
       if (geoResult && geoResult.countryId) {
         resolvedCountryId = geoResult.countryId;
+        resolvedCurrency ??= geoResult.city?.currencyCode;
       }
     } catch {
       // Fallback if coordinates outside or geo service unreachable

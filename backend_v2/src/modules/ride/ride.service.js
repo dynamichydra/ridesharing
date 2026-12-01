@@ -1,4 +1,4 @@
-import { eq, desc, count, and, or, sql, gte, lte, inArray } from 'drizzle-orm';
+import { eq, desc, count, and, or, sql, gte, lte, inArray, getColumns } from 'drizzle-orm';
 import crypto from 'crypto';
 import { db } from '../../config/db.js';
 import {
@@ -199,8 +199,7 @@ export async function requestRide({
 
     const regionConfig = await resolvePaymentRegion({
       countryId: fareData.countryId,
-      currencyCode: fareData.currencyCode,
-    });
+    }, { quotedCurrencyCode: fareData.currencyCode });
 
     const eligibility = evaluatePaymentMethodEligibility(savedMethod, regionConfig);
     if (!eligibility.isEligible) {
@@ -1530,16 +1529,21 @@ export async function getDriverActiveRide(driverId) {
 }
 
 export async function getRiderActiveRide(riderId) {
-  const [ride] = await db.select().from(rides).where(and(
-    eq(rides.riderId, riderId),
-    or(
-      eq(rides.status, 'searching'),
-      eq(rides.status, 'accepted'),
-      eq(rides.status, 'arriving'),
-      eq(rides.status, 'arrived'),
-      eq(rides.status, 'started'),
-    ),
-  )).orderBy(desc(rides.requestedAt)).limit(1);
+  const [ride] = await db.select({
+    ...getColumns(rides),
+    vehicleType: { name: vehicleTypes.name, slug: vehicleTypes.slug },
+  }).from(rides)
+    .leftJoin(vehicleTypes, eq(vehicleTypes.id, rides.vehicleTypeId))
+    .where(and(
+      eq(rides.riderId, riderId),
+      or(
+        eq(rides.status, 'searching'),
+        eq(rides.status, 'accepted'),
+        eq(rides.status, 'arriving'),
+        eq(rides.status, 'arrived'),
+        eq(rides.status, 'started'),
+      ),
+    )).orderBy(desc(rides.requestedAt)).limit(1);
 
   if (!ride) return null;
 

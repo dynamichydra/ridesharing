@@ -14,6 +14,7 @@ export async function validateLocationInServiceArea(lat, lng) {
     name: cities.name,
     countryId: cities.countryId,
     cityTypeId: cities.cityTypeId,
+    currencyCode: cities.currencyCode,
     status: cities.status,
     polygon: cities.polygon,
     hexCells: cities.hexCells,

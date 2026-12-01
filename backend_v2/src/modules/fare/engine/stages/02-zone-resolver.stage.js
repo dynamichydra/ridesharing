@@ -64,7 +64,7 @@ export async function executeZoneResolverStage(context) {
   context.cityType = resolvedCityType;
   context.cityDensity = cityDensity;
   context.country = country;
-  context.currencyCode = country.currencyCode;
+  context.currencyCode = context.city?.currencyCode ?? country.currencyCode;
   context.hexZones = hexZones;
   context.hexZoneIds = hexZoneIds;
 

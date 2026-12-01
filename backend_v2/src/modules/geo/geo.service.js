@@ -1,6 +1,6 @@
 import { eq, and, asc, count, ilike } from 'drizzle-orm';
 import { db } from '../../config/db.js';
-import { countries, states, cities, cityTypes } from '../../../drizzle/schema/index.js';
+import { countries, states, cities, cityTypes, currencies } from '../../../drizzle/schema/index.js';
 import { paginate } from '../../utils/response.js';
 import { polygonToHexCells, DEFAULT_RESOLUTION } from '../../utils/h3.js';
 
@@ -175,7 +175,18 @@ export async function getCityById(id) {
   return { ...row.city, cityType: row.cityType || null };
 }
 
+async function validateCityCurrency(code) {
+  if (code == null) return;
+  if (typeof code !== 'string' || !/^[A-Z]{3}$/.test(code)) {
+    throw { statusCode: 400, message: 'Select a valid currency code' };
+  }
+  const [currency] = await db.select({ code: currencies.code }).from(currencies)
+    .where(and(eq(currencies.code, code), eq(currencies.isActive, true))).limit(1);
+  if (!currency) throw { statusCode: 400, message: 'Select an active currency' };
+}
+
 export async function createCity(data, adminId) {
+  await validateCityCurrency(data.currencyCode);
   let hexCells = null;
   const resolution = data.resolution || DEFAULT_RESOLUTION;
   let polygon = data.polygon ? normalizeGeoJsonPolygon(data.polygon) : null;
@@ -204,6 +215,12 @@ export async function createCity(data, adminId) {
 }
 
 export async function updateCity(id, data) {
+  if (data.currencyCode != null) {
+    const [currentCity] = await db.select({ currencyCode: cities.currencyCode }).from(cities)
+      .where(eq(cities.id, id)).limit(1);
+    if (!currentCity) throw { statusCode: 404, message: 'City not found' };
+    if (currentCity.currencyCode !== data.currencyCode) await validateCityCurrency(data.currencyCode);
+  }
   data.updatedAt = new Date();
 
   if (data.polygon) {

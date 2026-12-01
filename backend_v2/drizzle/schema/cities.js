@@ -9,6 +9,7 @@ export const cities = pgTable('cities', {
   countryId:  uuid('country_id').references(() => countries.id).notNull(), // denormalized for fast filtering
   cityTypeId: uuid('city_type_id').references(() => cityTypes.id),        // Tier-1, Tier-2, Rural, Tourist etc.
   name:       varchar('name', { length: 100 }).notNull(),
+  currencyCode: varchar('currency_code', { length: 3 }), // null inherits the country currency
   timezone:   varchar('timezone', { length: 50 }),
   status:     varchar('status', { length: 20 }).default('ACTIVE'),        // ACTIVE | INACTIVE | DRAFT | ARCHIVED
   polygon:    jsonb('polygon'),                                          // GeoJSON Polygon boundary for operational service area
