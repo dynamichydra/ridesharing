@@ -1,4 +1,4 @@
-package com.example.ride_share_driver
+package com.ryvaride.driver
 
 import io.flutter.embedding.android.FlutterActivity
 

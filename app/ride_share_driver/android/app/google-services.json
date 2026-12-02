@@ -1,26 +1,45 @@
 {
   "project_info": {
-    "project_number": "1046714936304",
+    "project_number": "254245023493",
     "project_id": "ryva-ride",
-    "storage_bucket": "ryva-ride.appspot.com"
+    "storage_bucket": "ryva-ride.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1046714936304:android:driver992817263541",
+        "mobilesdk_app_id": "1:254245023493:android:da407eaafdf29b1515916c",
         "android_client_info": {
-          "package_name": "com.example.ride_share_driver"
+          "package_name": "com.ryvaride"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyDummyKeyForRyvaRideDriverAppFCM"
+          "current_key": "AIzaSyAQilGsYbWAVKQY4vFjhtBwJJDdnM_WBEs"
         }
       ],
       "services": {
-        "analytics_service": {
-          "status": 1
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:254245023493:android:06020ef4556e684615916c",
+        "android_client_info": {
+          "package_name": "com.ryvaride.driver"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAQilGsYbWAVKQY4vFjhtBwJJDdnM_WBEs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
         }
       }
     }
